@@ -1,0 +1,132 @@
+You are an expert fullstack developer. Build a production-ready 
+**Esharq Instagram Carousel Post Generator** web app.
+
+---
+
+## TECH STACK
+- Next.js 15 (App Router)
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- Notion API (official SDK: @notionhq/client)
+- Unsplash API (unsplash-js)
+- html2canvas (PNG export)
+
+---
+
+## WHAT THIS APP DOES
+A 3-step tool for social media managers to:
+1. Pull post data from a Notion database
+2. Search and select background images from Unsplash
+3. Preview a tweet-style carousel and export each slide as PNG
+
+---
+
+## STEP 1 — Notion Integration
+
+### Notion DB columns to fetch:
+- Title (title)
+- Cover Text (rich_text)
+- Cover Visual Prompt (rich_text)
+- Feed Caption (rich_text)
+- Hashtags (rich_text)
+- Pillar (select) → values: Education | Proof | Authority | Pain | Brand
+- Post Time (rich_text)
+- Slide 2 Text, Slide 3 Text, Slide 4 Text, Slide 5 Text, Slide 6 Text (rich_text)
+- Slide 2 Visual Prompt ... Slide 6 Visual Prompt (rich_text)
+- CTA Slide Text (rich_text)
+- Status (select) → filter only "Draft"
+- Date (date)
+- Day (number)
+
+### API Route: GET /api/posts
+- Use NOTION_TOKEN and NOTION_DB_ID from .env
+- Return array of posts mapped from Notion response
+
+---
+
+## STEP 2 — Unsplash Image Search
+
+### API Route: GET /api/images?q=keyword
+- Use UNSPLASH_ACCESS_KEY from .env
+- Search with orientation=squarish, per_page=9
+- Return: id, urls.small, urls.regular, user.name
+
+WHY server-side: Unsplash blocks direct browser requests (CORS).
+This proxy route solves the CORS problem completely.
+
+---
+
+## STEP 3 — 3-Screen UI
+
+### Screen 1: Post List
+- Fetch from /api/posts
+- Show: Day number, Title, Date, Pillar badge (color-coded)
+- Click → go to Screen 2
+
+### Screen 2: Image Search
+- Show post info: Title + Feed Caption
+- Search input pre-filled with Cover Visual Prompt
+- Grid of 9 images (3x3)
+- Click image → select it (applies to all slides)
+- "Preview" button → Screen 3
+
+### Screen 3: Carousel Preview
+- Slide tabs: Slide 1 ... Slide 6 + CTA
+- Tweet-style card (320x320px):
+  - Background: selected image (opacity 0.4)
+  - Dark gradient overlay
+  - Top: Esharq avatar + name + @esharqofficial + X logo
+  - Center: slide text (bold white, 17px)
+  - Bottom right: slide counter (1/6)
+- Brand colors: background #000, accent #27DFE9
+- "PNG Export" button → downloads current slide as PNG (2x scale)
+- "Change Image" button → back to Screen 2
+
+---
+
+## ENV VARIABLES (.env.local)
+NOTION_TOKEN=your_notion_integration_token
+NOTION_DB_ID=your_database_id
+UNSPLASH_ACCESS_KEY=your_unsplash_key
+
+---
+
+## FOLDER STRUCTURE
+src/
+  app/
+    page.tsx              ← main app (3-screen state machine)
+    api/
+      posts/route.ts      ← Notion fetch
+      images/route.ts     ← Unsplash proxy
+  components/
+    PostList.tsx
+    ImageGrid.tsx
+    CarouselPreview.tsx
+    SlideCard.tsx         ← tweet-style card (used for preview + export)
+  types/
+    post.ts               ← NotionPost type
+    image.ts              ← UnsplashImage type
+  lib/
+    notion.ts             ← Notion client + mapper
+    unsplash.ts           ← Unsplash client
+
+---
+
+## IMPORTANT NOTES
+1. Unsplash MUST be called server-side (/api/images) — never client-side
+2. SlideCard component must work both for preview AND html2canvas export
+3. html2canvas: scale=2, backgroundColor='#000', useCORS=true
+4. PNG filename format: esharq-day{N}-slide{N}.png
+5. All slides array = [Cover Text, Slide2...Slide6 Text, CTA Slide Text]
+
+---
+
+Build this step by step. Start with:
+1. Project setup + .env
+2. Notion API route
+3. Unsplash proxy route
+4. UI components
+5. PNG export
+
+Ask me if any column name or design detail is unclear.
